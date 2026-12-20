@@ -13,6 +13,7 @@ import { Document } from "@/types/ingestion";
 
 interface UploadZoneProps {
   onIngestSuccess: (doc: Document) => void;
+  sessionId?: string;
 }
 
 const SUPPORTED_FORMATS = [
@@ -23,7 +24,7 @@ const SUPPORTED_FORMATS = [
   { ext: "HTML", label: "Webpages stripped of scripts", color: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20" },
 ];
 
-export const UploadZone: React.FC<UploadZoneProps> = ({ onIngestSuccess }) => {
+export const UploadZone: React.FC<UploadZoneProps> = ({ onIngestSuccess, sessionId }) => {
   const [activeTab, setActiveTab] = useState<"file" | "text">("file");
   const [isDragging, setIsDragging] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -52,7 +53,7 @@ export const UploadZone: React.FC<UploadZoneProps> = ({ onIngestSuccess }) => {
     setSuccessMsg(null);
 
     try {
-      const response = await uploadDocumentFile(file);
+      const response = await uploadDocumentFile(file, sessionId);
       setSuccessMsg(response.message);
       onIngestSuccess(response.document);
     } catch (err: unknown) {
@@ -93,7 +94,7 @@ export const UploadZone: React.FC<UploadZoneProps> = ({ onIngestSuccess }) => {
 
     try {
       const title = rawTitle.trim() || `direct_input_${Date.now()}.${rawFormat}`;
-      const response = await ingestRawText(title, rawContent, rawFormat);
+      const response = await ingestRawText(title, rawContent, rawFormat, sessionId);
       setSuccessMsg(response.message);
       onIngestSuccess(response.document);
       setRawContent("");

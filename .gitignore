@@ -36,18 +36,37 @@ dist/
 .DS_Store
 Thumbs.db
 
-# Large datasets
+# Large datasets and Open RAGBench benchmark test files
 data/raw/
 data/processed/
+data/documents/
+data/open_ragbench/
+data/open_ragbench*/
+data/*open_ragbench*
+data/test_files/
+data/eval/
+benchmark_data/
+test_data/
+*open_ragbench*.json
+*open_ragbench*.jsonl
+
+
 
 # Models and vector indexes
 models/
 indexes/
+data/indexes/
+data/memory/
+data/auth/
 *.faiss
+*.db
 
 # Experiment outputs
 results/
 experiments/results/
+
+# Documentation and paper drafts
+docs/
 
 # Logs
 logs/

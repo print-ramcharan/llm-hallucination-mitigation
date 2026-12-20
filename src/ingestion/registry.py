@@ -26,16 +26,18 @@ class ParserRegistry:
         self._register_default_parsers()
 
     def _register_default_parsers(self) -> None:
-        """Register built-in default parsers."""
-        self.register(PDFParser())
-        self.register(DocxParser())
-        self.register(MarkdownParser())
+        """Register built-in default parsers (register() prepends, so TxtParser is registered first to be checked last)."""
+        self.register(TxtParser())  # Checked last as general text fallback
         self.register(HtmlParser())
-        self.register(TxtParser())  # TxtParser registered last as general text fallback
+        self.register(MarkdownParser())
+        self.register(DocxParser())
+        self.register(PDFParser())
 
     def register(self, parser: BaseParser) -> None:
         """Register a new parser instance."""
-        self._parsers.insert(0, parser)  # Prepend so newer/specialized parsers take precedence
+        self._parsers.insert(
+            0, parser
+        )  # Prepend so newer/specialized parsers take precedence
 
     @property
     def registered_parsers(self) -> list[BaseParser]:

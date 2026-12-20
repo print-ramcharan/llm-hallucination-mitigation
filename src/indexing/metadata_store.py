@@ -35,7 +35,9 @@ class MetadataStore:
             return
 
         for chunk in chunks:
-            chunk_id = chunk.metadata.get("chunk_id", chunk.id) if chunk.metadata else chunk.id
+            chunk_id = (
+                chunk.metadata.get("chunk_id", chunk.id) if chunk.metadata else chunk.id
+            )
             doc_id = chunk.document_id
 
             record = {
@@ -43,12 +45,15 @@ class MetadataStore:
                 "document_id": doc_id,
                 "chunk_index": chunk.chunk_index,
                 "content": chunk.content,
-                "token_count": chunk.token_count or chunk.metadata.get("token_count", 0),
+                "token_count": chunk.token_count
+                or chunk.metadata.get("token_count", 0),
                 "metadata": chunk.metadata,
             }
 
             self._store[chunk_id] = record
-            self._doc_to_chunks.setdefault(doc_id, []).append(chunk_id)
+            doc_chunks = self._doc_to_chunks.setdefault(doc_id, [])
+            if chunk_id not in doc_chunks:
+                doc_chunks.append(chunk_id)
 
         self.save()
 
@@ -61,8 +66,14 @@ class MetadataStore:
         chunk_ids = self._doc_to_chunks.get(doc_id, [])
         return [self._store[cid] for cid in chunk_ids if cid in self._store]
 
+    def all_records(self) -> list[dict[str, Any]]:
+        """Return a shallow snapshot of all stored chunk records."""
+        return list(self._store.values())
+
     def remove_document(self, doc_id: str) -> None:
         """Delete all chunks belonging to a document."""
+        if doc_id not in self._doc_to_chunks:
+            return
         chunk_ids = self._doc_to_chunks.pop(doc_id, [])
         for cid in chunk_ids:
             self._store.pop(cid, None)
@@ -84,7 +95,7 @@ class MetadataStore:
         """Load metadata store from JSON."""
         if self.store_path.is_file():
             try:
-                with open(self.store_path, "r", encoding="utf-8") as f:
+                with open(self.store_path, encoding="utf-8") as f:
                     payload = json.load(f)
                     self._store = payload.get("store", {})
                     self._doc_to_chunks = payload.get("doc_to_chunks", {})

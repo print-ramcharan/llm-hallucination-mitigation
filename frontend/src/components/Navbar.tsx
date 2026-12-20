@@ -1,70 +1,85 @@
 "use client";
 
 import React from "react";
-import { Activity, Layers } from "lucide-react";
+import { Activity, Database, User } from "lucide-react";
+import { CacheStatsResponse } from "@/lib/api";
 import { HealthStatus } from "@/types/ingestion";
 
 interface NavbarProps {
   backendHealth: HealthStatus | null;
   healthError: boolean;
+  userId: string;
+  onChangeUserId: (userId: string) => void;
+  cacheStats?: CacheStatsResponse | null;
 }
 
-export const Navbar: React.FC<NavbarProps> = ({ backendHealth, healthError }) => {
+const PRESET_USERS = ["default_user", "researcher_a", "researcher_b"];
+
+export const Navbar: React.FC<NavbarProps> = ({
+  backendHealth,
+  healthError,
+  userId,
+  onChangeUserId,
+  cacheStats,
+}) => {
+  const hitRatePct = cacheStats
+    ? `${(cacheStats.combined.hit_rate * 100).toFixed(0)}%`
+    : "0%";
+
   return (
-    <header className="sticky top-0 z-50 backdrop-blur-md bg-slate-900/80 border-b border-slate-800 px-6 py-3.5">
-      <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
-        {/* Project Brand */}
-        <div className="flex items-center gap-3">
-          <div className="h-10 w-10 rounded-xl bg-gradient-to-tr from-indigo-600 via-blue-500 to-cyan-400 p-0.5 shadow-lg shadow-indigo-500/20">
-            <div className="h-full w-full bg-slate-950 rounded-[10px] flex items-center justify-center">
-              <Layers className="h-5 w-5 text-indigo-400" />
-            </div>
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="text-base font-bold tracking-tight text-white">
-                Mitigating Context Degradation
-              </span>
-              <span className="px-2 py-0.5 text-xs font-semibold rounded-full bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
-                Module 01
-              </span>
-            </div>
-            <p className="text-xs text-slate-400">
-              Document Knowledge Base & Context Retrieval
-            </p>
-          </div>
+    <header className="sticky top-0 z-50 border-b border-slate-800 bg-slate-900/90 px-4 py-3 backdrop-blur-md sm:px-6">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-sm font-semibold tracking-tight text-white sm:text-base">
+            Context Degradation Mitigation Studio
+          </h1>
+          <p className="text-[11px] text-slate-400">
+            Hybrid Retrieval · Cross-Encoder Rerank · External Memory
+          </p>
         </div>
 
-        {/* Pipeline Progress Indicator */}
-        <div className="hidden lg:flex items-center gap-1.5 text-xs font-medium bg-slate-950/60 border border-slate-800/80 px-3 py-1.5 rounded-lg">
-          <span className="flex items-center gap-1 text-emerald-400 font-semibold">
-            <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse"></span>
-            1. Ingestion
-          </span>
-          <span className="text-slate-600">→</span>
-          <span className="text-slate-500">2. Hybrid Retrieval</span>
-          <span className="text-slate-600">→</span>
-          <span className="text-slate-500">3. Rerank & Context Opt</span>
-          <span className="text-slate-600">→</span>
-          <span className="text-slate-500">4. Grounded Gen</span>
-        </div>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-xs text-slate-300">
+            <User className="h-3.5 w-3.5 text-indigo-400" />
+            <span className="text-slate-400">User:</span>
+            <select
+              aria-label="Workspace user isolation"
+              value={PRESET_USERS.includes(userId) ? userId : "default_user"}
+              onChange={(event) => onChangeUserId(event.target.value)}
+              className="bg-transparent text-xs font-medium text-slate-100 focus:outline-none"
+            >
+              {PRESET_USERS.map((preset) => (
+                <option key={preset} value={preset} className="bg-slate-900 text-slate-100">
+                  {preset}
+                </option>
+              ))}
+            </select>
+          </div>
 
-        {/* Backend Connection Indicator */}
-        <div className="flex items-center gap-2">
+          {cacheStats && (
+            <div
+              title={`Cache hits: ${cacheStats.combined.hits}, misses: ${cacheStats.combined.misses}, invalidations: ${cacheStats.combined.invalidations}`}
+              className="flex items-center gap-1.5 rounded-full border border-cyan-500/30 bg-cyan-950/30 px-3 py-1 text-xs font-medium text-cyan-300"
+            >
+              <Database className="h-3.5 w-3.5" />
+              Cache Hit: {hitRatePct}
+            </div>
+          )}
+
           {backendHealth ? (
-            <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-950/40 border border-emerald-500/30 text-emerald-400 text-xs font-medium">
-              <span className="h-2 w-2 rounded-full bg-emerald-400 animate-ping"></span>
-              FastAPI Online ({backendHealth.version})
+            <div className="flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-950/40 px-3 py-1 text-xs font-medium text-emerald-400">
+              <span className="h-2 w-2 animate-ping rounded-full bg-emerald-400" />
+              Connected
             </div>
           ) : healthError ? (
-            <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-rose-950/40 border border-rose-500/30 text-rose-400 text-xs font-medium">
-              <span className="h-2 w-2 rounded-full bg-rose-400"></span>
-              FastAPI Disconnected
+            <div className="flex items-center gap-2 rounded-full border border-rose-500/30 bg-rose-950/40 px-3 py-1 text-xs font-medium text-rose-400">
+              <span className="h-2 w-2 rounded-full bg-rose-400" />
+              Backend unavailable
             </div>
           ) : (
-            <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-slate-800 text-slate-400 text-xs font-medium">
+            <div className="flex items-center gap-2 rounded-full bg-slate-800 px-3 py-1 text-xs font-medium text-slate-400">
               <Activity className="h-3.5 w-3.5 animate-spin text-slate-400" />
-              Connecting backend...
+              Connecting...
             </div>
           )}
         </div>

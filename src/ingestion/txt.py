@@ -32,8 +32,12 @@ class TxtParser(BaseParser):
         if not content:
             raise ValueError("Cannot parse empty text byte stream")
 
-        # Try common text encodings
-        encodings = ["utf-8", "utf-8-sig", "latin-1", "cp1252", "utf-16"]
+        # Try strict Unicode encodings first (UTF-16 only when BOM is present),
+        # then legacy Windows/Latin encodings before permissive latin-1 fallback.
+        if content.startswith((b"\xff\xfe", b"\xfe\xff")):
+            encodings = ["utf-16", "utf-8-sig", "utf-8", "cp1252", "latin-1"]
+        else:
+            encodings = ["utf-8", "utf-8-sig", "cp1252", "latin-1"]
         decoded_text: str | None = None
         used_encoding: str = "unknown"
 
